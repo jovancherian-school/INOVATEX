@@ -1,0 +1,98 @@
+ESP32 + L298N + 2 DC GEAR MOTORS (WI-FI CONTROLLER)
+====================================================
+
+WI-FI & FIRMWARE
+----------------
+
+| Item        | Value                                    |
+|-------------|------------------------------------------|
+| Sketch      | wifi_manual_drive/wifi_manual_drive.ino  |
+| Board       | ESP32 Dev Module                         |
+| Wi-Fi SSID  | ESP-Controller                           |
+| Password    | my_esp123                                |
+| Control URL | http://192.168.4.1                       |
+| Safety      | 450 ms command-timeout auto-stop         |
+
+POWER CONNECTIONS
+-----------------
+
+| From                     | Connect to                                  |
+|--------------------------|---------------------------------------------|
+| Battery positive (+)     | L298N +12V / VS                             |
+| Battery positive (+)     | Buck regulator IN+                          |
+| Battery negative (-)     | L298N GND                                   |
+| Battery negative (-)     | Buck regulator IN-                          |
+| Buck regulator OUT+ (5V) | ESP32 5V / VIN                              |
+| Buck regulator OUT-      | ESP32 GND                                   |
+| ESP32 GND                | L298N GND (common ground)                   |
+| L298N +5V pin            | Leave disconnected (ESP32 powered by Buck)  |
+
+MOTOR CONNECTIONS
+-----------------
+
+| L298N terminal | Connect to         |
+|----------------|--------------------|
+| OUT1           | Left motor wire 1  |
+| OUT2           | Left motor wire 2  |
+| OUT3           | Right motor wire 1 |
+| OUT4           | Right motor wire 2 |
+
+ESP32 TO L298N CONTROL CONNECTIONS
+----------------------------------
+
+| L298N pin | ESP32 pin | Function                       |
+|-----------|-----------|--------------------------------|
+| ENA       | GPIO 27   | Left motor PWM speed (2 kHz)   |
+| IN1       | GPIO 25   | Left motor direction           |
+| IN2       | GPIO 26   | Left motor direction           |
+| ENB       | GPIO 14   | Right motor PWM speed (2 kHz)  |
+| IN3       | GPIO 32   | Right motor direction          |
+| IN4       | GPIO 33   | Right motor direction          |
+| GND       | GND       | Common ground                  |
+
+JUMPER SETTINGS
+---------------
+
+| Jumper | Setting            | Reason                                        |
+|--------|--------------------|-----------------------------------------------|
+| ENA    | REMOVE             | Required for GPIO 27 PWM speed control        |
+| ENB    | REMOVE             | Required for GPIO 14 PWM speed control        |
+| 5V-EN  | Follow L298N specs | Keep L298N +5V pin disconnected from Buck 5V  |
+
+MOTOR CONTROL LOGIC
+-------------------
+
+| Movement   | ENA | IN1       | IN2       | ENB | IN3       | IN4       |
+|------------|-----|-----------|-----------|-----|-----------|-----------|
+| Forward    | PWM | HIGH      | LOW       | PWM | HIGH      | LOW       |
+| Backward   | PWM | LOW       | HIGH      | PWM | LOW       | HIGH      |
+| Turn Left  | PWM | LOW/HIGH* | HIGH/LOW* | PWM | HIGH      | LOW       |
+| Turn Right | PWM | HIGH      | LOW       | PWM | LOW/HIGH* | HIGH/LOW* |
+| Stop       | 0   | LOW       | LOW       | 0   | LOW       | LOW       |
+
+* Left/Right inner wheel direction follows the web UI Turn Ratio
+  (negative = pivot reverse, 0 = stopped wheel, positive = forward arc).
+
+CIRCUIT DIAGRAM
+---------------
+
+Battery (+) -------+-------> L298N +12V / VS
+                   +-------> Buck IN+
+
+Battery (-) -------+-------> L298N GND
+                   +-------> Buck IN-
+                   +-------> ESP32 GND
+
+Buck OUT+ (5V) ------------> ESP32 5V / VIN
+Buck OUT- -----------------> ESP32 GND
+
+ESP32 GPIO 27 -------------> L298N ENA (jumper removed)
+ESP32 GPIO 25 -------------> L298N IN1
+ESP32 GPIO 26 -------------> L298N IN2
+ESP32 GPIO 14 -------------> L298N ENB (jumper removed)
+ESP32 GPIO 32 -------------> L298N IN3
+ESP32 GPIO 33 -------------> L298N IN4
+ESP32 GND -----------------> L298N GND
+
+L298N OUT1 / OUT2 ---------> Left DC Gear Motor
+L298N OUT3 / OUT4 ---------> Right DC Gear Motor
